@@ -1,26 +1,226 @@
 @import "tailwindcss";
 
+@custom-variant light (&:where(.light, .light *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #080b16;
+  --surface: #111827;
+  --elevated: #182235;
+  --sunken: #0c1220;
+  --line: rgb(148 163 184 / 0.13);
+  --line-strong: rgb(148 163 184 / 0.26);
+  --foreground: #f8fafc;
+  --muted: #94a3b8;
+  --primary: #8b5cf6;
+  /* Darker step of the primary, so white button text passes 4.5:1. */
+  --primary-solid: #7644e6;
+  --primary-solid-hover: #8352f0;
+  --primary-text: #b9a2fb;
+  --secondary: #6366f1;
+  --positive: #2dd4bf;
+  --warning: #fbbf24;
+  --negative: #fb7185;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  --glow: rgb(99 102 241 / 0.13);
+
+  /* Chart series. Checked for colour-blind separation and contrast on --surface. */
+  --chart-income: #00a888;
+  --chart-expense: #9887ef;
+  --chart-grid: rgb(148 163 184 / 0.11);
+  --cat-blue: #338ced;
+  --cat-orange: #e76624;
+  --cat-aqua: #00a888;
+  --cat-yellow: #d28e05;
+  --cat-magenta: #e24d8b;
+  --cat-green: #0aac23;
+  --cat-violet: #9887ef;
+  --cat-red: #eb6263;
+  --cat-slate: #64748b;
+  --cat-gray: #8792a6;
+}
+
+.light {
+  color-scheme: light;
+  --background: #f5f6fb;
+  --surface: #ffffff;
+  --elevated: #ffffff;
+  --sunken: #eef0f7;
+  --line: rgb(15 23 42 / 0.1);
+  --line-strong: rgb(15 23 42 / 0.2);
+  --foreground: #0f172a;
+  --muted: #526079;
+  --primary: #7644e6;
+  --primary-solid: #6d3fe0;
+  --primary-solid-hover: #5f32cf;
+  --primary-text: #5b2fc9;
+  --secondary: #4f46e5;
+  --positive: #0f766e;
+  --warning: #a16207;
+  --negative: #be123c;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.05), 0 14px 30px -22px rgb(15 23 42 / 0.28);
+  --glow: rgb(99 102 241 / 0.08);
+  --chart-income: #00b894;
+  --chart-expense: #6a4ce2;
+  --chart-grid: rgb(15 23 42 / 0.08);
+  --cat-blue: #257de0;
+  --cat-orange: #f47230;
+  --cat-aqua: #00b894;
+  --cat-yellow: #f2a600;
+  --cat-magenta: #ee7fac;
+  --cat-green: #008a17;
+  --cat-violet: #6a4ce2;
+  --cat-red: #ec4647;
+  --cat-slate: #64748b;
+  --cat-gray: #94a3b8;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-elevated: var(--elevated);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
+  --color-negative: var(--negative);
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --shadow-card: var(--shadow);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-pop-in: pop-in 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-in: slide-in 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-scan: scan 1.8s ease-in-out infinite alternate;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; scale: 0.97; }
+  }
+  @keyframes slide-in {
+    from { opacity: 0; translate: 24px 0; }
+  }
+  @keyframes scan {
+    from { top: 2%; }
+    to { top: 96%; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    scroll-padding-top: 5.5rem;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(139 92 246 / 0.35);
+  }
+  select option {
+    background: var(--elevated);
+    color: var(--foreground);
+  }
+}
+
+@layer utilities {
+  .app-backdrop {
+    background:
+      radial-gradient(60rem 30rem at 78% -12rem, var(--glow), transparent 70%),
+      var(--background);
+  }
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+/* Judge demo highlight */
+[data-demo-active="true"] {
+  outline: 2px solid var(--primary);
+  outline-offset: 6px;
+  border-radius: 1.1rem;
+  transition: outline-color 0.3s;
+}
+
+.recharts-wrapper :focus,
+.recharts-surface:focus {
+  outline: none;
+}
+.recharts-wrapper:focus-within .recharts-surface:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root,
+  .light {
+    --background: #fff;
+    --surface: #fff;
+    --elevated: #fff;
+    --sunken: #f4f5f9;
+    --foreground: #0f172a;
+    --muted: #475569;
+    --line: rgb(15 23 42 / 0.16);
+    --primary-text: #5b2fc9;
+    --positive: #0f766e;
+    --negative: #be123c;
+    --shadow: none;
+    --chart-income: #00b894;
+    --chart-expense: #6a4ce2;
+  }
+  [data-print="hide"] {
+    display: none !important;
+  }
+  .print-page {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-avoid {
+    break-inside: avoid;
+  }
 }
