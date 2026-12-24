@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+/** E2E_BASE_URL=https://... tests a deployed site instead of the local build. */
+const REMOTE = process.env.E2E_BASE_URL;
 const PORT = Number(process.env.E2E_PORT) || 3210;
 
 /**
@@ -15,7 +17,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: "list",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: REMOTE || `http://localhost:${PORT}`,
     channel: process.env.PW_CHANNEL || undefined,
     screenshot: "only-on-failure",
     reducedMotion: "reduce",
@@ -24,7 +26,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel: process.env.PW_CHANNEL || undefined }, testIgnore: /mobile/ },
     { name: "mobile", use: { ...devices["Pixel 7"], channel: process.env.PW_CHANNEL || undefined }, testMatch: /mobile/ },
   ],
-  webServer: {
+  webServer: REMOTE ? undefined : {
     command: `npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,

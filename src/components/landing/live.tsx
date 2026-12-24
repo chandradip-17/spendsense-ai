@@ -106,9 +106,10 @@ function Twin() {
       <p className="mt-1 text-5xl font-semibold tracking-tight text-positive tabular-nums sm:text-6xl">{usd(r.yearlyGain, true)}</p>
       <dl className="mt-8 space-y-4 text-[13px]">
         {([["Saved at the current pace", r.baseline.after12, "bg-muted/60"], ["Saved in this scenario", r.simulated.after12, "bg-positive"]] as const).map(([label, value, color]) => (
-          <div key={label}>
-            <div className="flex justify-between"><dt className="text-muted">{label}</dt><dd className="font-medium tabular-nums">{usd(value)}</dd></div>
-            <div className="mt-2 h-2.5 rounded-full bg-foreground/8"><div className={`h-full rounded-full transition-[width] duration-300 ${color}`} style={{ width: `${Math.max(2, (Math.max(0, value) / max) * 100)}%` }} /></div>
+          <div key={label} className="flex flex-wrap justify-between">
+            <dt className="text-muted">{label}</dt>
+            <dd className="font-medium tabular-nums">{usd(value)}</dd>
+            <dd aria-hidden className="mt-2 h-2.5 w-full rounded-full bg-foreground/8"><div className={`h-full rounded-full transition-[width] duration-300 ${color}`} style={{ width: `${Math.max(2, (Math.max(0, value) / max) * 100)}%` }} /></dd>
           </div>
         ))}
       </dl>

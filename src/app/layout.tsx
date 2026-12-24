@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   description:
     "SpendSense AI turns everyday expenses into predictive financial intelligence, helping you spot spending leaks and plan before budget problems happen.",
   applicationName: "SpendSense AI",
+  openGraph: { siteName: "SpendSense AI", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

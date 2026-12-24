@@ -43,7 +43,7 @@ test("adds, edits, deletes and restores an expense, and the totals follow", asyn
   await addExpense(page, "43.21", "Zebra Test Cafe");
   await expect.poll(() => kpi(page, "Expenses")).toBeGreaterThan(before + 42);
 
-  await page.goto("/transactions?q=Zebra");
+  await page.goto("/transactions?search=Zebra");
   await page.getByRole("button", { name: "Edit Zebra Test Cafe", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount", { exact: true }).fill("50");
@@ -79,11 +79,11 @@ test("creates a budget", async ({ page }) => {
   await expect(main(page).getByRole("button", { name: "Edit Shopping budget" })).toBeVisible();
 });
 
-test("scans the sample receipt with on-device text recognition", async ({ page }) => {
+test("scans the sample receipt with on-device text recognition", async ({ page, baseURL }) => {
   test.slow();
   const outside: string[] = [];
   page.on("request", (r) => {
-    if (/^https?:/.test(r.url()) && !r.url().startsWith("http://localhost")) outside.push(r.url());
+    if (/^https?:/.test(r.url()) && !r.url().startsWith(baseURL!)) outside.push(r.url());
   });
   await page.goto("/scanner");
   await page.getByRole("button", { name: "Try sample receipt" }).click();
@@ -127,7 +127,7 @@ test("resets the demo and leaves personal data alone", async ({ page }) => {
   await page.goto("/settings");
   await page.getByRole("button", { name: "Reset demo data" }).click();
   await page.getByRole("dialog").or(page.getByRole("alertdialog")).getByRole("button", { name: "Reset demo data" }).click();
-  await page.goto("/transactions?q=Zebra");
+  await page.goto("/transactions?search=Zebra");
   await expect(main(page).getByRole("button", { name: /Delete Zebra/ })).toHaveCount(0);
   await page.getByRole("button", { name: "My data" }).click();
   await page.goto("/transactions");

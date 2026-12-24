@@ -72,7 +72,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-To use a browser you already have, skip the install and set `PW_CHANNEL` to `msedge` or `chrome`.
+To use a browser you already have, skip the install and set `PW_CHANNEL` to `msedge` or `chrome`. To test a deployed copy instead, set `E2E_BASE_URL` to its address.
 
 - **Unit:** money, dates, forecasts, recurring detection, simulator, health score, parsing, assistant and sync.
 - **Integration:** API routes with a stand-in model, and the real SQL migration in an in-process Postgres, including cross-user access attempts.

@@ -2,7 +2,7 @@
 
 import { ArrowRight, ChevronDown, Lightbulb, MessageCircle, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { EvidenceList, PageHeader } from "@/components/shared/bits";
 import { SEVERITY_UI } from "@/components/shared/severity";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,7 @@ import { cn, plural } from "@/lib/utils";
 
 function WarningCard({ w, open, onToggle }: { w: Warning; open: boolean; onToggle: () => void }) {
   const { icon: Icon, text, tone, label } = SEVERITY_UI[w.severity];
-  const bodyId = `body-${w.id}`;
+  const bodyId = useId();
   return (
     <Card id={w.id} className="scroll-mt-24 p-0 sm:p-0">
       <h3>

@@ -156,7 +156,7 @@ function CategoryCard({ month }: { month: MonthKey }) {
           </ul>
           {totals.length > 6 && (
             <p className="mt-2 text-xs text-muted">
-              And {totals.length - 6} smaller {totals.length === 7 ? "category" : "categories"}. <Link href="/reports" className="text-primary-text hover:underline">See the full report</Link>
+              And {totals.length - 6} smaller {totals.length === 7 ? "category" : "categories"}. <Link href="/reports" className="text-primary-text underline underline-offset-2">See the full report</Link>
             </p>
           )}
         </>
