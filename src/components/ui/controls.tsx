@@ -69,12 +69,13 @@ export function Tooltip({ content, children, side = "top" }: { content: ReactNod
 }
 export const TooltipProvider = TooltipPrimitive.Provider;
 
-export function Popover({ trigger, children, align = "end", className, open, onOpenChange }: { trigger: ReactNode; children: ReactNode; align?: "start" | "center" | "end"; className?: string; open?: boolean; onOpenChange?: (o: boolean) => void }) {
+export function Popover({ label, trigger, children, align = "end", className, open, onOpenChange }: { label: string; trigger: ReactNode; children: ReactNode; align?: "start" | "center" | "end"; className?: string; open?: boolean; onOpenChange?: (o: boolean) => void }) {
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          aria-label={label}
           align={align}
           sideOffset={10}
           collisionPadding={12}

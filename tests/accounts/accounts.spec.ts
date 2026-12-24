@@ -85,6 +85,29 @@ test("keeps two devices in step, starting with what was entered before signing u
   for (const page of [phone, laptop]) expect(problems.get(page)).toEqual([]);
 });
 
+test("signs in and out from the top bar, on a phone too", async ({ browser }) => {
+  const page = await device(browser);
+  await page.setViewportSize({ width: 360, height: 740 });
+  const bar = page.getByRole("banner");
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+  await page.goto("/dashboard");
+  await expect(bar.getByRole("button", { name: "Add expense" })).toBeVisible();
+  expect(await fits()).toBe(true);
+  await bar.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  const email = newEmail();
+  await signUp(page, email);
+  await bar.getByRole("button", { name: "Account" }).click();
+  await expect(page.getByText(email)).toBeVisible();
+  expect(await fits()).toBe(true);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("Signed out", { exact: true })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Sign in" })).toBeVisible();
+  expect((await page.request.get("/api/sync")).status()).toBe(401);
+  expect(problems.get(page)).toEqual([]);
+});
+
 test("asks for the emailed code until the address is confirmed", async ({ browser }) => {
   const page = await device(browser);
   const email = newEmail();

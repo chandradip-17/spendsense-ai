@@ -159,6 +159,7 @@ export function TransactionsView() {
         ) : (
           <EmptyState
             icon={ReceiptText}
+            heading="h2"
             title={filtered ? "No transactions match these filters" : "No transactions yet"}
             action={
               filtered ? (

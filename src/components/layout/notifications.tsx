@@ -18,6 +18,7 @@ export function Notifications() {
   const unread = warnings.filter((w) => !seen.includes(w.id));
   return (
     <Popover
+      label="Notifications"
       open={open}
       onOpenChange={setOpen}
       trigger={

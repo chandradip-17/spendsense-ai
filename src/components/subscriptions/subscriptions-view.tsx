@@ -151,6 +151,7 @@ function ItemRow({ item, onHelp }: { item: RecurringItem; onHelp: () => void }) 
         )}
       </div>
       <Popover
+        label={`How ${item.name} was found`}
         align="end"
         className="w-72 p-4"
         trigger={
@@ -169,6 +170,7 @@ function ItemRow({ item, onHelp }: { item: RecurringItem; onHelp: () => void }) 
         <p className="text-xs text-muted tabular-nums">{money(item.annualCost, { style: "whole" })} a year</p>
       </div>
       <Popover
+        label={`Options for ${item.name}`}
         open={menu}
         onOpenChange={setMenu}
         className="w-60 p-1.5"
@@ -214,7 +216,7 @@ export function SubscriptionsView() {
       />
       {recurring.length === 0 ? (
         <Card>
-          <EmptyState icon={Repeat} title="No repeating charges found" action={<Button onClick={() => setAdding(true)}><Plus /> Add payment</Button>}>
+          <EmptyState icon={Repeat} heading="h2" title="No repeating charges found" action={<Button onClick={() => setAdding(true)}><Plus /> Add payment</Button>}>
             Detection needs about three charges from the same merchant at a steady interval. You can add one yourself in the meantime.
           </EmptyState>
         </Card>

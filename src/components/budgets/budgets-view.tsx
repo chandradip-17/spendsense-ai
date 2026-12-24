@@ -268,6 +268,7 @@ export function BudgetsView() {
         <Card>
           <EmptyState
             icon={Target}
+            heading="h2"
             title="Set your first budget"
             action={
               <>

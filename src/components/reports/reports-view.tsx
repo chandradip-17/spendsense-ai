@@ -175,7 +175,7 @@ export function ReportsView() {
       </div>
 
       {!r.count ? (
-        <Card><EmptyState icon={ChartColumn} title="No transactions in this period">Choose another period, or add some transactions first.</EmptyState></Card>
+        <Card><EmptyState icon={ChartColumn} heading="h2" title="No transactions in this period">Choose another period, or add some transactions first.</EmptyState></Card>
       ) : (
         <div className="space-y-4">
           <Card>

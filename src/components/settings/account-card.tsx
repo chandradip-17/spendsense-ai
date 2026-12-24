@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
+import { SignOutButton } from "@/components/shared/sign-out";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Badge, type Tone } from "@/components/ui/feedback";
-import { signOut, syncNow, useCloud } from "@/lib/cloud";
+import { syncNow, useCloud } from "@/lib/cloud";
 
 const STATE: Record<string, { label: string; tone: Tone }> = {
   syncing: { label: "Syncing", tone: "neutral" },
@@ -17,7 +16,6 @@ const STATE: Record<string, { label: string; tone: Tone }> = {
 
 export function AccountCard() {
   const { status, email, accountCurrency } = useCloud();
-  const [busy, setBusy] = useState(false);
   if (status === "off")
     return (
       <Card>
@@ -43,19 +41,7 @@ export function AccountCard() {
       )}
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" disabled={status === "syncing"} onClick={() => void syncNow()}>Sync now</Button>
-        <Button
-          variant="ghost"
-          loading={busy}
-          onClick={async () => {
-            setBusy(true);
-            const done = await signOut();
-            setBusy(false);
-            if (done) toast.success("Signed out", { description: "Your account data was removed from this device." });
-            else toast.error("You are still signed in.", { description: "Your account could not be reached. Reconnect and try again, so nothing is lost." });
-          }}
-        >
-          Sign out
-        </Button>
+        <SignOutButton />
       </div>
     </Card>
   );

@@ -59,6 +59,7 @@ function NavLinks({ compact, onNavigate }: { compact?: boolean; onNavigate?: () 
 function WorkspaceSwitch() {
   const active = useStore((s) => s.active);
   const setActive = useStore((s) => s.setActive);
+  const cloudUser = useStore((s) => s.cloudUser);
   return (
     <div>
       <Segmented
@@ -72,7 +73,7 @@ function WorkspaceSwitch() {
         ]}
       />
       <p className="mt-2 px-1 text-xs leading-4 text-muted">
-        {active === "demo" ? "Synthetic data for exploring. Nothing here is real." : "Your own entries, stored on this device."}
+        {active === "demo" ? "Synthetic data for exploring. Nothing here is real." : cloudUser ? "Your own entries, saved in your account." : "Your own entries, stored on this device."}
       </p>
     </div>
   );

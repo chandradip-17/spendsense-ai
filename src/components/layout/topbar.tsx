@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/feedback";
 import { useStore } from "@/lib/store/store";
 import { useUi } from "@/lib/store/ui";
+import { AccountMenu } from "./account-menu";
 import { Notifications } from "./notifications";
 
 export function Topbar() {
@@ -69,6 +70,7 @@ export function Topbar() {
           )}
           <ThemeToggle />
           <Notifications />
+          <AccountMenu />
           <Button onClick={() => openAdd()} aria-label="Add expense">
             <Plus />
             <span className="hidden sm:inline">Add expense</span>

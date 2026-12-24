@@ -345,6 +345,7 @@ export function DashboardView() {
         <Card className="mb-4">
           <EmptyState
             icon={Wallet}
+            heading="h2"
             title="Start with a single expense"
             action={
               <>

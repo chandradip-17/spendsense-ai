@@ -72,13 +72,13 @@ export function Skeleton({ className }: { className?: string }) {
   );
 }
 
-export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon: Icon, title, heading: Heading = "h3", children, action }: { icon: LucideIcon; title: string; heading?: "h2" | "h3"; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center px-4 py-10 text-center">
       <span className="grid size-12 place-items-center rounded-2xl bg-primary/12 text-primary-text">
         <Icon className="size-5" aria-hidden />
       </span>
-      <h3 className="mt-4 font-semibold tracking-tight">{title}</h3>
+      <Heading className="mt-4 font-semibold tracking-tight">{title}</Heading>
       {children && <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted">{children}</p>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
