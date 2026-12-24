@@ -14,17 +14,17 @@ flowchart TB
   subgraph Server[Next.js server]
     AIR[/api/ai/*<br/>limits, validation/]
     Facts[Fact sheet and<br/>grounding check]
-    SyncR[/api/sync<br/>validation/]
+    SyncR[/api/auth, sync, receipts<br/>limits, validation/]
   end
   Claude[Claude API<br/>optional]
-  Supa[(Supabase<br/>auth, Postgres, storage<br/>optional)]
+  Neon[(Neon<br/>sign-in and Postgres<br/>optional)]
 
   UI <--> Store <--> LS
   Store --> Engine --> UI
   UI --> Rules --> Engine
   UI --> OCR
   UI -.-> AIR -.-> Facts -.-> Claude
-  Store -.-> Sync -.-> SyncR -.-> Supa
+  Store -.-> Sync -.-> SyncR -.-> Neon
 ```
 
 Dotted lines exist only when that service is configured.
@@ -59,12 +59,14 @@ If a part cannot be measured, the score is marked incomplete instead of guessed.
 
 ## Data and access
 
-The tables are `profiles`, `user_preferences`, `categories`, `merchant_rules`, `transactions`, `receipts`, `budgets`, `subscriptions`, `savings_goals`, `scenarios` and `insights`.
+The tables are `profiles`, `user_preferences`, `categories`, `merchant_rules`, `transactions`, `receipts`, `receipt_images`, `budgets`, `subscriptions`, `savings_goals`, `scenarios` and `insights`.
 
 - Every user-owned row carries the owner's id, and row-level security checks it on each read and write.
-- `load_workspace`, `apply_changes` and `delete_my_data` run with the caller's own rights, so the same rules apply inside them.
+- Only the server talks to Neon, and it holds no database password. It asks Neon Auth for a short-lived token for the signed-in user and calls the Data API with it, so Postgres itself decides what that user may touch.
+- The browser reaches sign-in through `/api/auth`, which passes on only the requests the app uses and limits attempts per visitor.
+- `load_workspace`, `apply_changes`, `delete_my_data` and the two receipt image functions run with the caller's own rights, so the same rules apply inside them.
 - `apply_changes` is one transaction: a batch is saved completely or not at all.
-- Receipt images sit in a private bucket, in a folder named after the owner. They open through links that expire after a minute.
+- Receipt images are shrunk in the browser, which also drops the photo's location data, then stored in Postgres under the same owner-only rule. Each can be up to 1 MB, with 200 per account. An image is deleted with its receipt.
 - Insights are recalculated, not stored. The `insights` table only records which alerts were read.
 
 ## Untrusted input

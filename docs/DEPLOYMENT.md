@@ -20,25 +20,36 @@ Set a spending limit in the Claude Console as well. The app's own limits are per
 
 Vercel limits request bodies to about 4.5 MB. A larger photo cannot use AI vision there, so the scanner falls back to on-device recognition.
 
-## Accounts with Supabase
+## Accounts with Neon
 
-1. Create a Supabase project.
-2. Open the **SQL Editor** and run `supabase/migrations/20260101000000_init.sql`. With the Supabase CLI, `supabase link` and `supabase db push` do the same.
-3. Under **Authentication > URL Configuration**, set the site URL to your domain and add `https://your-domain/auth/callback` as a redirect URL. For local work, add `http://localhost:3000/auth/callback`.
-4. Copy the project URL and the anon key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Never use the service role key.
-5. Redeploy. These two values are built into the app, so a rebuild is required.
+1. Create a Neon project.
+2. Turn on **Neon Auth** for the branch. Under email and password, require email verification and choose the **code** method.
+3. Turn on the **Data API** for the same database, using Neon Auth, without the default grants. The migration grants exactly what is needed.
+4. Open the **SQL Editor** and run `db/migrations/20260101000000_init.sql`. Run it after step 2, because it refers to the users table that Neon Auth creates. Then refresh the Data API's schema cache.
+5. In Neon Auth, add your address (`https://your-domain`) as a trusted domain, and turn off localhost for a production branch.
+6. Set these variables and redeploy. Whether accounts exist is decided at build time, so a rebuild is required.
+
+| Variable | Value |
+| --- | --- |
+| `NEON_AUTH_BASE_URL` | The Auth URL, ending in `/neondb/auth` |
+| `NEON_DATA_API_URL` | The Data API URL, ending in `/neondb/rest/v1` |
+| `NEON_AUTH_COOKIE_SECRET` | Random text, for example from `openssl rand -base64 48`. Mark it as sensitive |
+
+No database password or connection string is needed. Do not add one.
+
+Use a separate Neon branch for development. If sign-in says the account service could not be reached on your own computer, your router may be refusing `neon.tech` names. Set your DNS server to 1.1.1.1 or 8.8.8.8.
 
 ### Check it before sharing
 
-This setup has not been run against a live Supabase project, so test it once:
-
-- [ ] Create an account and confirm the email.
+- [ ] Create an account and enter the emailed code.
 - [ ] Add an expense, sign in from another browser, and see it there.
-- [ ] Scan a receipt and open the original image.
+- [ ] Scan a receipt and open the full image.
 - [ ] Create a second account and confirm it sees none of the first account's data.
-- [ ] Delete all data in Settings and confirm the tables and bucket are empty.
+- [ ] Delete all data in Settings and confirm the tables are empty.
 
-**Delete all my data** removes every row and image but keeps the sign-in. To remove the sign-in too, delete the user in the Supabase dashboard.
+Emails come from Neon's shared sender, which is rate limited. For more than a few sign-ups, add your own mail server in the Neon Auth settings.
+
+**Delete all my data** removes every row and image but keeps the sign-in. To remove the sign-in too, delete the user in the Neon console. That also deletes anything they still had stored.
 
 ## Another host
 

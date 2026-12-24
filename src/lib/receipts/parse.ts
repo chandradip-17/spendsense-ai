@@ -5,6 +5,8 @@ import { parseAmount } from "@/lib/finance/money";
 
 export const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_RECEIPT_BYTES = 8 * 1024 * 1024;
+/** The database refuses anything larger. The app shrinks photos before storing them. */
+export const MAX_STORED_IMAGE_BYTES = 1_000_000;
 
 export interface ReceiptFields {
   merchant: string | null;

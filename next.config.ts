@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
+const { NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET, NEON_DATA_API_URL } = process.env;
+
 const nextConfig: NextConfig = {
+  // Built into the browser code, so it says only whether accounts exist.
+  env: { ACCOUNTS_ENABLED: NEON_AUTH_BASE_URL && NEON_AUTH_COOKIE_SECRET && NEON_DATA_API_URL ? "on" : "" },
   poweredByHeader: false,
   turbopack: {
     rules: {

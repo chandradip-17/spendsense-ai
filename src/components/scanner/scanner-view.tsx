@@ -11,11 +11,12 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/controls";
 import { Badge } from "@/components/ui/feedback";
 import { readReceiptWithAi, useAiStatus } from "@/lib/ai/client";
-import { receiptUrl, uploadReceipt } from "@/lib/cloud";
+import { uploadReceipt } from "@/lib/cloud";
 import { suggestCategory } from "@/lib/categorize";
 import { normalizeMerchant, totalExpenses } from "@/lib/finance/calculations";
 import { formatDate, monthOf } from "@/lib/finance/dates";
 import { formatMoney, toInputText } from "@/lib/finance/money";
+import { makeThumbnail } from "@/lib/receipts/image";
 import { recognize } from "@/lib/receipts/ocr";
 import { parseReceiptText, validateReceiptFile, type ReceiptFields } from "@/lib/receipts/parse";
 import { drawSampleReceipt, sampleReceipt } from "@/lib/receipts/sample";
@@ -39,37 +40,9 @@ const SOURCE: Record<Extraction, string> = {
   manual: "Entered by hand",
 };
 
-async function makeThumbnail(file: Blob): Promise<string | null> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 320 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const url = canvas.toDataURL("image/jpeg", 0.7);
-    return url.length < 200_000 ? url : null;
-  } catch {
-    return null;
-  }
-}
-
 function snapshot(ws: Workspace, today: string) {
   const a = getAnalysis(ws, today);
   return { spent: totalExpenses(ws.transactions.filter((t) => monthOf(t.date) === a.month)), forecast: a.forecast.expected, budgets: a.budgets };
-}
-
-async function openOriginal(path: string) {
-  // Opened before the request so the browser does not treat it as a pop-up.
-  const tab = window.open("", "_blank");
-  if (tab) tab.opener = null;
-  const url = await receiptUrl(path).catch(() => null);
-  if (url && tab) tab.location.href = url;
-  else {
-    tab?.close();
-    toast.error("The image could not be opened. Try again.");
-  }
 }
 
 export function ScannerView() {
@@ -233,7 +206,7 @@ export function ScannerView() {
               {stage.error && <p role="alert" className="mt-5 flex items-center gap-2 text-sm text-negative"><TriangleAlert className="size-4" aria-hidden /> {stage.error}</p>}
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-[13px] text-muted">
-              <p>Images are read on this device{ai.llm && useVision ? " only if AI vision fails" : " and are not sent to any AI service"}.{ws.kind === "personal" && cloudUser ? " The original is kept privately in your account." : ""}</p>
+              <p>Images are read on this device{ai.llm && useVision ? " only if AI vision fails" : " and are not sent to any AI service"}.{ws.kind === "personal" && cloudUser ? " A copy is kept privately in your account." : ""}</p>
               {ai.llm && (
                 <label className="flex items-center gap-3 text-foreground">
                   Use AI vision (sends the image to {ai.provider}) <Switch checked={useVision} onCheckedChange={setUseVision} />
@@ -364,7 +337,7 @@ export function ScannerView() {
                     </span>
                   </Link>
                   {r.storagePath && (
-                    <Button variant="ghost" size="sm" className="mt-1" onClick={() => void openOriginal(r.storagePath!)}>Open original image</Button>
+                    <Button asChild variant="ghost" size="sm" className="mt-1"><a href={`/api/receipts/${r.id}`} target="_blank" rel="noreferrer">Open full image</a></Button>
                   )}
                 </li>
               );

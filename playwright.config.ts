@@ -31,6 +31,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     // These tests cover local mode, whatever is in .env.local.
-    env: { AI_PROVIDER: "none" },
+    env: { AI_PROVIDER: "none", NEON_AUTH_BASE_URL: "", NEON_DATA_API_URL: "", NEON_AUTH_COOKIE_SECRET: "" },
   },
 });

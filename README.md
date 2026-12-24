@@ -57,7 +57,7 @@ If you use `ant auth login`, also set `AI_PROVIDER=anthropic`. On a server, set 
 
 ### Accounts and sync
 
-Create a [Supabase](https://supabase.com) project, run the migration, and set the two `NEXT_PUBLIC_SUPABASE_*` variables. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Create a [Neon](https://neon.com) project, turn on Neon Auth and the Data API, run the migration, and set the three `NEON_*` variables. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Tests
 
@@ -72,15 +72,22 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-To use a browser you already have, skip the install and set `PW_CHANNEL` to `msedge` or `chrome`. To test a deployed copy instead, set `E2E_BASE_URL` to its address.
+Accounts and syncing have their own browser tests. They make a separate build and run it against a local stand-in for Neon, so no Neon project is needed. Run `npm run build` again afterwards if you want the local-mode build back:
+
+```bash
+npm run test:accounts
+```
+
+To use a browser you already have, skip the install and set `PW_CHANNEL` to `msedge` or `chrome`. To test a deployed copy instead, set `E2E_BASE_URL` to its address, and `E2E_ACCOUNTS=1` if it has accounts.
 
 - **Unit:** money, dates, forecasts, recurring detection, simulator, health score, parsing, assistant and sync.
 - **Integration:** API routes with a stand-in model, and the real SQL migration in an in-process Postgres, including cross-user access attempts.
 - **Browser:** the main user journeys, the full judge demo, offline use, and page width on a phone.
+- **Accounts:** sign-up, emailed codes, password reset, two devices in step, receipt images, deletion, and attempts to reach another user's data.
 
 ## How it is built
 
-Next.js (App Router), strict TypeScript, Tailwind CSS, Radix UI, Recharts, Framer Motion, Zustand, Zod, Supabase and Tesseract.js.
+Next.js (App Router), strict TypeScript, Tailwind CSS, Radix UI, Recharts, Framer Motion, Zustand, Zod, Neon Postgres and Tesseract.js.
 
 ```
 src/app             Pages and API routes
@@ -89,7 +96,8 @@ src/lib/finance     Calculation engine: pure functions, no interface code
 src/lib/ai          Assistant, grounding check, model adapter
 src/lib/receipts    OCR and receipt parsing
 src/lib/store       Browser state and persistence
-supabase/migrations Schema and row-level security
+src/lib/neon        Sign-in and database access, server only
+db/migrations       Schema and row-level security
 tests               Unit, integration and browser tests
 ```
 
@@ -108,7 +116,9 @@ This is a hackathon project. It has not had an independent security audit and ma
 
 ## Known limits
 
-- **Accounts and the live model have not been tested against real services.** No credentials were available while building. The SQL and access rules are tested in a local Postgres, and the AI routes with a stand-in model.
+- **The live model has not been tested.** No API key was available while building, so the AI routes are tested with a stand-in model.
+- **Accounts are tested end to end against a local stand-in,** built from the same sign-in library and the real migration. On the real Neon project, the schema and the refusal of outside requests are checked, but automated tests create no accounts there.
+- Sign-in emails come from Neon's shared sender, which is rate limited. Set up your own mail server in Neon before inviting many people.
 - Sync loads changes from other devices when the app opens, not live. If two devices edit the same entry, the last one to sync wins.
 - Exchange rates are entered by hand. No live rates are used.
 - Receipt parsing expects printed receipts in English. PDFs are not supported.

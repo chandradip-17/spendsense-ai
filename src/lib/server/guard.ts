@@ -1,6 +1,7 @@
 import "server-only";
 import type { z } from "zod";
-import { getServerUser } from "@/lib/supabase/server";
+import { cloudConfigured } from "@/lib/neon/config";
+import { DatabaseError, getServerUser, type ServerUser } from "@/lib/neon/server";
 
 export const problem = (status: number, error: string, headers?: HeadersInit) =>
   Response.json({ error }, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -73,12 +74,30 @@ export function allow(key: string, limit: number, windowMs: number, now = Date.n
   return true;
 }
 
+export const clientAddress = (request: Request) => request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+
+/** The signed-in user, or the response to send when there is none. */
+export async function requireUser(name: string, perMinute: number): Promise<{ user: ServerUser; stop?: undefined } | { user?: undefined; stop: Response }> {
+  if (!cloudConfigured) return { stop: problem(503, "Accounts are not configured.") };
+  const user = await getServerUser().catch(() => undefined);
+  if (user === undefined) return { stop: problem(502, "The account service could not be reached.") };
+  if (!user) return { stop: problem(401, "Sign in first.") };
+  if (!allow(`${name}:${user.id}`, perMinute, 60_000)) return { stop: problem(429, "Too many requests. Try again in a minute.", { "Retry-After": "60" }) };
+  return { user };
+}
+
+/** Records what kind of failure happened, never the data involved. */
+export function databaseFailure(name: string, error: unknown, message: string): Response {
+  console.error(`[data] ${name} failed: ${error instanceof DatabaseError ? error.code : error instanceof Error ? error.name : "unknown"}`);
+  return problem(502, message);
+}
+
 /** Checks shared by every AI route. Returns a response when the request must stop. */
 export async function guardAi(request: Request, name: string, perMinute: number): Promise<Response | null> {
   if (isCrossSite(request)) return problem(403, "This request came from another site.");
-  let who = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  let who = clientAddress(request);
   if (process.env.AI_REQUIRE_AUTH === "true") {
-    const user = await getServerUser();
+    const user = await getServerUser().catch(() => null);
     if (!user) return problem(401, "Sign in to use AI features.");
     who = user.id;
   }

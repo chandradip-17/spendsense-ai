@@ -206,5 +206,6 @@ test("sends security headers and rejects unknown pages", async ({ request, page 
   expect(await (await request.get("/api/ai/status")).json()).toEqual({ llm: false, provider: null });
   expect((await request.get("/no-such-page")).status()).toBe(404);
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Accounts are not set up here" })).toBeVisible();
+  // E2E_ACCOUNTS=1 is for a site that has accounts, such as the deployed one.
+  await expect(page.getByRole("heading", { name: process.env.E2E_ACCOUNTS ? "Sign in" : "Accounts are not set up here" })).toBeVisible();
 });

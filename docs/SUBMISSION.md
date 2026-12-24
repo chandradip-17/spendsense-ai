@@ -25,7 +25,7 @@ Budgeting apps look backwards. They show a red bar after the money is spent, whe
 
 ## How we built it
 
-Next.js, TypeScript, Tailwind CSS, Recharts, Tesseract.js, Supabase and the Claude API. The finance engine is a separate library of pure functions. The database rules are tested in a real Postgres engine, including attempts to read another user's data.
+Next.js, TypeScript, Tailwind CSS, Recharts, Tesseract.js, Neon Postgres and the Claude API. The finance engine is a separate library of pure functions. The database rules are tested in a real Postgres engine, including attempts to read another user's data.
 
 ## Challenges
 
@@ -35,7 +35,7 @@ Next.js, TypeScript, Tailwind CSS, Recharts, Tesseract.js, Supabase and the Clau
 
 ## Current status
 
-Everything in the demo works today. Accounts, cloud sync and the live AI connection are built and tested locally, but not yet run against live services. Forecast accuracy has not been measured with real users.
+Everything in the demo works today. Accounts and cloud sync run on Neon and are optional. The live AI connection is built and tested with a stand-in model, but not yet run against the live service. Forecast accuracy has not been measured with real users.
 
 ## What is next
 

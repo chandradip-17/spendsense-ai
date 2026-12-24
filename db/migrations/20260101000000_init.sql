@@ -1,16 +1,23 @@
 -- SpendSense AI schema.
 -- Money is stored as integer minor units (cents, paise, yen).
 -- Every user-owned row is keyed by (user_id, id) and protected by row-level security.
+-- Needs Neon Auth and the Neon Data API on the branch first. They create the
+-- neon_auth and auth schemas and the "authenticated" and "anonymous" roles.
+
+-- The signed-in user, from the verified token. "authenticated" may run auth.uid()
+-- but may not look inside the auth schema, so this body is resolved now, not when called.
+create function public.current_user_id() returns uuid
+language sql stable set search_path = '' return auth.uid();
 
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key references neon_auth."user" (id) on delete cascade,
   display_name text not null default '' check (char_length(display_name) <= 60),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 create table public.user_preferences (
-  user_id uuid primary key references auth.users (id) on delete cascade,
+  user_id uuid primary key references neon_auth."user" (id) on delete cascade,
   base_currency text not null default 'USD' check (base_currency in ('USD', 'EUR', 'GBP', 'INR', 'JPY')),
   opening_balance bigint not null default 0,
   low_balance_threshold bigint not null default 0 check (low_balance_threshold >= 0),
@@ -33,7 +40,7 @@ insert into public.categories (name, kind) values
 
 create table public.merchant_rules (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   merchant_key text not null check (char_length(merchant_key) between 1 and 120),
   category text not null references public.categories (name) on update cascade,
   created_at timestamptz not null default now(),
@@ -43,19 +50,28 @@ create table public.merchant_rules (
 
 create table public.receipts (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   file_name text not null check (char_length(file_name) <= 200),
   thumbnail text check (char_length(thumbnail) <= 200000),
-  -- Path inside the private "receipts" bucket. The first folder is always the owner's id.
-  storage_path text check (storage_path is null or split_part(storage_path, '/', 1) = user_id::text),
   extraction text not null check (extraction in ('ocr', 'vision', 'sample', 'manual')),
+  created_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+-- The receipt photo, kept apart so that loading a workspace never reads it.
+-- It is uploaded before its receipt row is synced, so there is no foreign key between them.
+create table public.receipt_images (
+  id uuid not null,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
+  mime text not null check (mime in ('image/jpeg', 'image/png', 'image/webp')),
+  data bytea not null check (octet_length(data) between 1 and 1000000),
   created_at timestamptz not null default now(),
   primary key (user_id, id)
 );
 
 create table public.transactions (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   merchant text not null check (char_length(merchant) between 1 and 80),
   amount bigint not null check (amount > 0),
   currency text not null check (currency in ('USD', 'EUR', 'GBP', 'INR', 'JPY')),
@@ -84,7 +100,7 @@ create index transactions_by_receipt on public.transactions (user_id, receipt_id
 
 create table public.budgets (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   scope text not null, -- a category name, or 'Total' for all spending
   amount bigint not null check (amount > 0),
   rollover boolean not null default false,
@@ -96,7 +112,7 @@ create table public.budgets (
 
 create table public.subscriptions (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   merchant_key text not null check (char_length(merchant_key) between 1 and 120),
   status text not null check (status in ('confirmed', 'dismissed', 'canceled')),
   status_date date not null,
@@ -110,7 +126,7 @@ create table public.subscriptions (
 
 create table public.savings_goals (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 60),
   target bigint not null check (target > 0),
   saved bigint not null default 0 check (saved >= 0),
@@ -124,7 +140,7 @@ create table public.savings_goals (
 
 create table public.scenarios (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 60),
   inputs jsonb not null,
   baseline jsonb not null,
@@ -135,7 +151,7 @@ create table public.scenarios (
 -- Insights are recalculated from transactions, so only the user's reading state is stored.
 create table public.insights (
   id uuid not null default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id uuid not null references neon_auth."user" (id) on delete cascade,
   insight_key text not null check (char_length(insight_key) <= 200),
   position integer not null default 0,
   seen_at timestamptz not null default now(),
@@ -150,6 +166,25 @@ begin
   return new;
 end $$;
 
+create function public.drop_receipt_image() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  delete from public.receipt_images where user_id = old.user_id and id = old.id;
+  return old;
+end $$;
+create trigger drop_image after delete on public.receipts for each row execute function public.drop_receipt_image();
+
+-- Stops one account from filling the database.
+create function public.limit_receipt_images() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if (select count(*) from public.receipt_images where user_id = new.user_id) >= 200 then
+    raise exception 'Receipt image limit reached' using errcode = '54000';
+  end if;
+  return new;
+end $$;
+create trigger limit_images before insert on public.receipt_images for each row execute function public.limit_receipt_images();
+
 do $$
 declare t text;
 begin
@@ -158,30 +193,30 @@ begin
   end loop;
 
   -- Owner-only access, for reads and writes alike.
-  foreach t in array array['user_preferences', 'merchant_rules', 'receipts', 'transactions', 'budgets', 'subscriptions', 'savings_goals', 'scenarios', 'insights'] loop
+  foreach t in array array['user_preferences', 'merchant_rules', 'receipts', 'receipt_images', 'transactions', 'budgets', 'subscriptions', 'savings_goals', 'scenarios', 'insights'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('create policy "Owner only" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
-    execute format('revoke all on public.%I from anon', t);
+    execute format('create policy "Owner only" on public.%I for all to authenticated using (user_id = (select public.current_user_id())) with check (user_id = (select public.current_user_id()))', t);
+    execute format('revoke all on public.%I from anonymous', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
 
 alter table public.profiles enable row level security;
 create policy "Owner only" on public.profiles for all to authenticated
-  using (id = (select auth.uid())) with check (id = (select auth.uid()));
-revoke all on public.profiles from anon;
+  using (id = (select public.current_user_id())) with check (id = (select public.current_user_id()));
+revoke all on public.profiles from anonymous;
 grant select, insert, update, delete on public.profiles to authenticated;
 
 alter table public.categories enable row level security;
 create policy "Anyone signed in can read" on public.categories for select to authenticated using (true);
-revoke all on public.categories from anon, authenticated;
+revoke all on public.categories from anonymous, authenticated;
 grant select on public.categories to authenticated;
 
 -- The functions below run as the caller, so the policies above still apply inside them.
 
 create function public.load_workspace() returns jsonb
 language sql stable security invoker set search_path = '' as $$
-  with me as (select auth.uid() as id)
+  with me as (select public.current_user_id() as id)
   select jsonb_build_object(
     'isNew', not exists (select 1 from public.user_preferences p, me where p.user_id = me.id),
     'workspace', jsonb_build_object(
@@ -221,7 +256,7 @@ language sql stable security invoker set search_path = '' as $$
         ) order by c.created_at desc, c.id) from public.scenarios c where c.user_id = me.id), '[]'),
       'receipts', coalesce((
         select jsonb_agg(jsonb_build_object(
-          'id', r.id, 'fileName', r.file_name, 'thumbnail', r.thumbnail, 'storagePath', r.storage_path, 'extraction', r.extraction,
+          'id', r.id, 'fileName', r.file_name, 'thumbnail', r.thumbnail, 'storagePath', (select i.id from public.receipt_images i where i.user_id = r.user_id and i.id = r.id), 'extraction', r.extraction,
           'createdAt', to_char(r.created_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
         ) order by r.created_at desc, r.id) from public.receipts r where r.user_id = me.id), '[]'),
       'merchantRules', coalesce((
@@ -237,7 +272,7 @@ $$;
 create function public.apply_changes(changes jsonb) returns void
 language plpgsql security invoker set search_path = '' as $$
 declare
-  me uuid := auth.uid();
+  me uuid := public.current_user_id();
   s jsonb := changes -> 'settings';
   up jsonb := changes -> 'upserts';
   del jsonb := changes -> 'deletes';
@@ -264,11 +299,15 @@ begin
   delete from public.savings_goals where user_id = me and id in (select x::uuid from jsonb_array_elements_text(del -> 'goals') x);
   delete from public.scenarios where user_id = me and id in (select x::uuid from jsonb_array_elements_text(del -> 'scenarios') x);
 
-  insert into public.receipts (id, user_id, file_name, thumbnail, storage_path, extraction, created_at)
-  select (x ->> 'id')::uuid, me, x ->> 'fileName', x ->> 'thumbnail', x ->> 'storagePath', x ->> 'extraction', (x ->> 'createdAt')::timestamptz
+  insert into public.receipts (id, user_id, file_name, thumbnail, extraction, created_at)
+  select (x ->> 'id')::uuid, me, x ->> 'fileName', x ->> 'thumbnail', x ->> 'extraction', (x ->> 'createdAt')::timestamptz
   from jsonb_array_elements(up -> 'receipts') x
   on conflict (user_id, id) do update set file_name = excluded.file_name, thumbnail = excluded.thumbnail,
-    storage_path = excluded.storage_path, extraction = excluded.extraction;
+    extraction = excluded.extraction;
+
+  -- Images whose receipt was never saved, for example because the scan was undone.
+  delete from public.receipt_images i where i.user_id = me and i.created_at < now() - interval '1 day'
+    and not exists (select 1 from public.receipts r where r.user_id = me and r.id = i.id);
 
   -- Amounts in different currencies must never be added together by accident.
   if exists (
@@ -336,13 +375,14 @@ end $$;
 -- Removes everything the caller has stored, except the sign-in itself.
 create function public.delete_my_data() returns void
 language plpgsql security invoker set search_path = '' as $$
-declare me uuid := auth.uid();
+declare me uuid := public.current_user_id();
 begin
   if me is null then
     raise exception 'Not signed in' using errcode = '42501';
   end if;
   delete from public.transactions where user_id = me;
   delete from public.receipts where user_id = me;
+  delete from public.receipt_images where user_id = me;
   delete from public.budgets where user_id = me;
   delete from public.subscriptions where user_id = me;
   delete from public.savings_goals where user_id = me;
@@ -353,17 +393,25 @@ begin
   delete from public.profiles where id = me;
 end $$;
 
-revoke execute on function public.load_workspace(), public.apply_changes(jsonb), public.delete_my_data() from public, anon;
-grant execute on function public.load_workspace(), public.apply_changes(jsonb), public.delete_my_data() to authenticated;
+-- Stores one receipt photo. The bytes travel as base64 because the Data API speaks JSON.
+create function public.save_receipt_image(image_id uuid, image_mime text, image_data text) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare me uuid := public.current_user_id();
+begin
+  if me is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  insert into public.receipt_images (id, user_id, mime, data)
+  values (image_id, me, image_mime, decode(image_data, 'base64'));
+end $$;
 
--- Private receipt images. Each user can only reach files in the folder named after their id.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('receipts', 'receipts', false, 8388608, array['image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+create function public.load_receipt_image(image_id uuid) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object('mime', i.mime, 'data', encode(i.data, 'base64'))
+  from public.receipt_images i where i.user_id = public.current_user_id() and i.id = image_id
+$$;
 
-create policy "Read own receipts" on storage.objects for select to authenticated
-  using (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "Add own receipts" on storage.objects for insert to authenticated
-  with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "Delete own receipts" on storage.objects for delete to authenticated
-  using (bucket_id = 'receipts' and (storage.foldername(name))[1] = (select auth.uid())::text);
+revoke execute on function public.current_user_id(), public.load_workspace(), public.apply_changes(jsonb), public.delete_my_data(),
+  public.save_receipt_image(uuid, text, text), public.load_receipt_image(uuid) from public, anonymous;
+grant execute on function public.current_user_id(), public.load_workspace(), public.apply_changes(jsonb), public.delete_my_data(),
+  public.save_receipt_image(uuid, text, text), public.load_receipt_image(uuid) to authenticated;

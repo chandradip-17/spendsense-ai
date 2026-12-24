@@ -34,7 +34,7 @@ interface State {
   /** Day the demo data was generated for, and whether it has been edited since. */
   demoDate: ISODate;
   demoEdited: boolean;
-  /** Supabase user whose data is in the personal workspace, if any. */
+  /** Account whose data is in the personal workspace, if any. */
   cloudUser: string | null;
 }
 
@@ -62,6 +62,8 @@ interface Actions {
   saveScenario: (s: Pick<Scenario, "name" | "inputs" | "baseline">) => void;
   deleteScenario: (id: string) => void;
   addReceipt: (r: Omit<Receipt, "createdAt">) => void;
+  /** Forgets receipts whose purchase was deleted. Runs when the app opens, so Undo works until then. */
+  dropUnusedReceipts: () => void;
   updateSettings: (patch: Partial<Omit<Settings, "baseCurrency">>) => void;
   convertCurrency: (to: Currency, rate: number) => void;
   markAlertsSeen: (ids: string[]) => void;
@@ -265,6 +267,13 @@ export const useStore = create<Store>()(
           edit((ws) => ({ scenarios: ws.scenarios.filter((s) => s.id !== id) })),
         addReceipt: (r) =>
           edit((ws) => ({ receipts: [{ ...r, createdAt: new Date().toISOString() }, ...ws.receipts] })),
+        dropUnusedReceipts: () =>
+          set((s) => {
+            const ws = s.workspaces.personal;
+            const used = new Set(ws.transactions.map((t) => t.receiptId));
+            const receipts = ws.receipts.filter((r) => used.has(r.id));
+            return receipts.length === ws.receipts.length ? {} : { workspaces: { ...s.workspaces, personal: { ...ws, receipts } } };
+          }),
         updateSettings: (patch) => edit((ws) => ({ settings: { ...ws.settings, ...patch } })),
 
         convertCurrency: (to, rate) =>

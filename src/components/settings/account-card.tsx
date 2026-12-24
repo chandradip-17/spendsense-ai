@@ -51,7 +51,7 @@ export function AccountCard() {
             const done = await signOut();
             setBusy(false);
             if (done) toast.success("Signed out", { description: "Your account data was removed from this device." });
-            else toast.error("Some changes have not been saved to your account.", { description: "Reconnect and try again, so nothing is lost." });
+            else toast.error("You are still signed in.", { description: "Your account could not be reached. Reconnect and try again, so nothing is lost." });
           }}
         >
           Sign out
